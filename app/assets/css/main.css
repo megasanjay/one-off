@@ -1,0 +1,292 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: "Lexend", ui-sans-serif, system-ui, sans-serif;
+
+  --color-sun: #f6c945;
+  --color-tile: #fffaf0;
+  --color-ink: #2a1f3d;
+  --color-soft: #4f4163;
+  --color-placed: #0f6b52;
+
+  --animate-appear: appear 0.25s ease-out both;
+  --animate-drop: drop 0.25s ease-out both;
+  --animate-nudge: nudge 0.3s ease-in-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-0.75rem);
+    }
+  }
+
+  @keyframes nudge {
+    25% {
+      transform: translateX(-4px);
+    }
+    75% {
+      transform: translateX(4px);
+    }
+  }
+}
+
+html {
+  background: var(--color-sun);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: transparent;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .help {
+    width: min(24rem, 100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    border-radius: 1rem;
+    background: var(--color-tile);
+    color: var(--color-ink);
+  }
+  .help::backdrop {
+    background: rgb(42 31 61 / 0.5);
+  }
+
+  /* Insets keep clear of notches and the home indicator */
+  .page {
+    padding: max(0.75rem, env(safe-area-inset-top))
+      max(0.75rem, env(safe-area-inset-right))
+      max(0.75rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+
+  /* Ladder above the keys, or beside them on a phone held sideways */
+  .game-layout {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+  }
+  /* As tall as the keys, so the ladder stays put when a game ends */
+  .game-controls {
+    min-height: 14rem;
+  }
+  @media (orientation: landscape) and (max-height: 34rem) {
+    .game-layout {
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+  }
+
+  .ladder {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    /* Room for the edge under the tiles */
+    padding-block: 0.5rem;
+  }
+  .goal {
+    flex: none;
+    margin-top: 0.5rem;
+    border-top: 3px dotted rgb(42 31 61 / 0.45);
+    padding-top: 0.875rem;
+    align-self: center;
+  }
+
+  .row {
+    --tile: clamp(2.5rem, 7dvh, 3.5rem);
+    --gap: 0.625rem;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .row + .row {
+    margin-top: var(--gap);
+  }
+
+  .tile {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tile);
+    height: var(--tile);
+    border-radius: 22%;
+    background: var(--color-tile);
+    font-size: calc(var(--tile) * 0.5);
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  button.tile {
+    cursor: pointer;
+  }
+  .tile.is-placed {
+    background: var(--color-placed);
+    color: #fff;
+  }
+  /* Earlier words step back; the one to change looks like keys to press */
+  .ladder .row:has(~ .is-active) .tile {
+    opacity: 0.6;
+  }
+  .row.is-active .tile {
+    box-shadow: 0 4px 0 var(--color-ink);
+    transition:
+      translate 0.15s,
+      box-shadow 0.15s;
+  }
+  .row.is-active .tile.is-selected {
+    background: var(--color-ink);
+    color: var(--color-tile);
+    translate: 0 4px;
+    box-shadow: none;
+  }
+  /* Where the next word goes */
+  .tile.is-blank {
+    background: rgb(255 250 240 / 0.3);
+  }
+  /* A blinking line, as in a text field */
+  .tile:is(.is-selected, .is-next)::after {
+    content: "";
+    position: absolute;
+    bottom: 14%;
+    width: 45%;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-sun);
+    animation: blink 1.1s steps(1) infinite;
+  }
+  .tile.is-next::after {
+    background: var(--color-ink);
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .row .tile.is-rejected {
+    background: #b3261e;
+    color: #fff;
+  }
+  .row.is-active .tile.is-rejected {
+    background: #b3261e;
+    animation: var(--animate-nudge);
+  }
+  /* Joins the letter that changed to the one above it */
+  .tile.is-linked::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 0.5rem;
+    height: var(--gap);
+    background: var(--color-ink);
+    transform: translateX(-50%);
+  }
+
+  .keys {
+    display: grid;
+    gap: 0.375rem;
+    width: 100%;
+    max-width: 30rem;
+    touch-action: manipulation;
+  }
+  .key {
+    display: grid;
+    place-items: center;
+    width: calc(10% - 0.3rem);
+    height: clamp(2.5rem, 7dvh, 3.25rem);
+    margin-inline: 0.15rem;
+    border-radius: 0.5rem;
+    background: rgb(255 250 240 / 0.65);
+    cursor: pointer;
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    transition: background-color 0.15s;
+  }
+  .key.is-wide {
+    width: calc(15% - 0.3rem);
+    background: var(--color-ink);
+    color: var(--color-tile);
+  }
+  /* On touch screens the last key would stay lit */
+  @media (hover: hover) {
+    .key:not(.is-wide):hover {
+      background: var(--color-tile);
+    }
+  }
+  .key:active {
+    scale: 0.94;
+  }
+  .key:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  .btn-main,
+  .btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      scale 0.15s;
+  }
+  :is(.btn-main, .btn-icon):active {
+    scale: 0.94;
+  }
+  .btn-main {
+    gap: 0.5rem;
+    min-width: 9rem;
+    min-height: 3.5rem;
+    background: var(--color-ink);
+    padding-inline: 2rem;
+    color: var(--color-tile);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .btn-main:hover {
+    background: #443461;
+  }
+  .btn-main.is-quiet {
+    background: rgb(255 250 240 / 0.65);
+    color: var(--color-ink);
+  }
+  .btn-main.is-quiet:hover {
+    background: var(--color-tile);
+  }
+  .btn-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    background: rgb(255 250 240 / 0.55);
+  }
+  .btn-icon:hover {
+    background: var(--color-tile);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
