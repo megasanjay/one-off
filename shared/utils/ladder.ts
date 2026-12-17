@@ -2,14 +2,25 @@
 export const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
-/** Word length and the number of steps between the two words */
+/**
+ * Word length and the number of steps between the two words. Steps beyond the
+ * word length are detours, where a letter has to change more than once. Those
+ * make a puzzle hard, much more than long words do.
+ */
 const SETTINGS: Record<Difficulty, { length: number; steps: number }[]> = {
-  easy: [{ length: 3, steps: 3 }],
-  medium: [{ length: 4, steps: 4 }],
-  hard: [
-    { length: 4, steps: 5 },
+  easy: [
+    { length: 3, steps: 4 },
+    { length: 4, steps: 4 },
+  ],
+  medium: [
     { length: 4, steps: 6 },
-    { length: 5, steps: 5 },
+    { length: 5, steps: 6 },
+  ],
+  hard: [
+    { length: 4, steps: 7 },
+    { length: 4, steps: 8 },
+    { length: 5, steps: 7 },
+    { length: 5, steps: 8 },
   ],
 };
 
